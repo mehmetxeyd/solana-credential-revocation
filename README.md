@@ -27,7 +27,34 @@ Because the record's address is fully determined by the issuer and the credentia
 | Path | What it is |
 |---|---|
 | `index.html` | The whole web app (issue, verify, revoke). Plain HTML and JavaScript, using `@solana/web3.js` and `tweetnacl`. |
-| `program/lib.rs` | The Anchor program with one instruction, `revoke`, which creates the revocation record. |
+| `revocation.js` | Decodes and validates revocation records. Used by the page and by the tests. |
+| `programs/credential_revocation/` | The Anchor program with one instruction, `revoke`, which creates the revocation record, plus its tests. |
+| `tests/` | Node tests for the record check in `revocation.js`. |
+| `Anchor.toml`, `Cargo.toml` | Anchor workspace configuration. |
+
+## Development
+
+Run the tests. You need Rust and Node 22; the Solana and Anchor CLIs aren't required, because the program tests run it natively in `solana-program-test`:
+
+```bash
+cargo test --workspace
+```
+
+```bash
+node --test tests/*.test.js
+```
+
+To build the deployable program and its IDL, install the Solana CLI (2.1.x) and Anchor CLI (0.31.1), then run:
+
+```bash
+anchor build
+```
+
+CI (`.github/workflows/ci.yml`) runs formatting, clippy and both test suites, then `anchor build`.
+
+### What counts as revoked
+
+A verifier must not treat "an account exists at the record address" as revoked. Anyone can send SOL to that address and create an empty account owned by the System Program. A credential is revoked only when the account is owned by this program, has the `RevocationRecord` discriminator, and stores the same issuer and credential hash. `revocation.js` implements this check.
 
 ## Try it
 

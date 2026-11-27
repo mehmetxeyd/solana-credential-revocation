@@ -6,6 +6,7 @@
 <title>Credential revocation on Solana</title>
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl.min.js"></script>
+<script src="revocation.js"></script>
 <style>
   :root{
     --paper:#F6F7F9; --card:#FFFFFF; --ink:#14213D; --muted:#5B6578; --line:#D5DAE3;
@@ -227,14 +228,14 @@ $("verifyBtn").addEventListener("click", () => busy($("verifyBtn"), async () => 
   const hash = await sha256(enc.encode(pkg.payload));
   const pda = recordPda(issuer, hash);
   const info = await conn.getAccountInfo(pda);
+  const revocation = Revocation.readRevocation(info, { programId: PROGRAM_ID, issuer, credentialHash: hash });
 
   let kind = "valid", label = "Valid", note = "The signature is genuine and no revocation record exists.";
   let revokedAt = "";
   if (!sigOk) { kind = "invalid"; label = "Invalid"; note = "The signature does not match the issuer. This credential was altered or forged."; }
-  else if (info) {
+  else if (revocation) {
     kind = "revoked"; label = "Revoked"; note = "The issuer has revoked this credential on Solana.";
-    const dv = new DataView(info.data.buffer, info.data.byteOffset, info.data.byteLength);
-    revokedAt = new Date(Number(dv.getBigInt64(72, true)) * 1000).toLocaleString();
+    revokedAt = revocation.revokedAt.toLocaleString();
   }
   $("verifyResult").innerHTML = `
     <div class="stamp ${kind}">${label}</div>
@@ -246,7 +247,7 @@ $("verifyBtn").addEventListener("click", () => busy($("verifyBtn"), async () => 
       <dt>Issuer</dt><dd>${html(cred.issuer)}</dd>
       <dt>Signature</dt><dd>${sigOk ? "Valid" : "Does not match"}</dd>
       <dt>Credential hash</dt><dd>${hex(hash)}</dd>
-      <dt>Revocation record</dt><dd><a href="https://explorer.solana.com/address/${pda.toBase58()}?cluster=devnet" target="_blank" rel="noreferrer">${pda.toBase58()}</a> ${info ? "(exists)" : "(none)"}</dd>
+      <dt>Revocation record</dt><dd><a href="https://explorer.solana.com/address/${pda.toBase58()}?cluster=devnet" target="_blank" rel="noreferrer">${pda.toBase58()}</a> ${revocation ? "(exists)" : info ? "(not a revocation record, ignored)" : "(none)"}</dd>
       ${revokedAt ? `<dt>Revoked at</dt><dd>${html(revokedAt)}</dd>` : ""}
     </dl>`;
   say("");
@@ -259,7 +260,10 @@ $("revokeBtn").addEventListener("click", () => busy($("revokeBtn"), async () => 
   if (!issuer.equals(wallet)) throw new Error("Only the issuer can revoke. Connect the wallet that issued this credential.");
   const hash = await sha256(enc.encode(pkg.payload));
   const pda = recordPda(issuer, hash);
-  if (await conn.getAccountInfo(pda)) throw new Error("This credential is already revoked.");
+  const existing = await conn.getAccountInfo(pda);
+  if (Revocation.readRevocation(existing, { programId: PROGRAM_ID, issuer, credentialHash: hash })) {
+    throw new Error("This credential is already revoked.");
+  }
 
   const disc = (await sha256(enc.encode("global:revoke"))).slice(0, 8);
   const data = new Uint8Array(40);

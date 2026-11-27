@@ -1,3 +1,6 @@
+// Anchor 0.31's generated code calls the deprecated AccountInfo::realloc.
+#![allow(deprecated)]
+
 use anchor_lang::prelude::*;
 
 declare_id!("HNGzq89ne642qkLDCszQ56Y6PKGgBSRTpmPHG3JRYcdX");
