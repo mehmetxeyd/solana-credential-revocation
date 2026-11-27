@@ -1,0 +1,24 @@
+# Integration tests for the on-chain program, run natively with
+# solana-program-test. This is a separate workspace with its own Cargo.lock so
+# its large dependency tree, which needs a newer Rust than Solana's SBF
+# toolchain ships, never enters the program's lockfile used by `anchor build`.
+[package]
+name = "credential_revocation_tests"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+credential_revocation = { path = "../../programs/credential_revocation" }
+anchor-lang = "0.31.1"
+
+[dev-dependencies]
+solana-program-test = "2.2"
+solana-sdk = "2.2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "revoke"
+path = "revoke.rs"

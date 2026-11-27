@@ -16,4 +16,4 @@ cluster = "devnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "cargo test --workspace && node --test tests/*.test.js"
+test = "cargo test --manifest-path tests/program/Cargo.toml && node --test tests/*.test.js"
