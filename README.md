@@ -27,7 +27,37 @@ Because the record's address is fully determined by the issuer and the credentia
 | Path | What it is |
 |---|---|
 | `index.html` | The whole web app (issue, verify, revoke). Plain HTML and JavaScript, using `@solana/web3.js` and `tweetnacl`. |
-| `program/lib.rs` | The Anchor program with one instruction, `revoke`, which creates the revocation record. |
+| `revocation.js` | Decodes and validates revocation records. Used by the page and by the tests. |
+| `programs/credential_revocation/` | The Anchor program with one instruction, `revoke`, which creates the revocation record. |
+| `tests/program/` | Integration tests for the program. A separate Cargo workspace (see below). |
+| `tests/*.test.js` | Node tests for the record check in `revocation.js`. |
+| `Anchor.toml`, `Cargo.toml` | Anchor workspace configuration. |
+
+## Development
+
+Run the tests. You need Rust and Node 22; the Solana and Anchor CLIs aren't required, because the program tests run it natively in `solana-program-test`:
+
+```bash
+cargo test --manifest-path tests/program/Cargo.toml
+```
+
+```bash
+node --test tests/*.test.js
+```
+
+To build the deployable program and its IDL, install the Solana CLI (2.1.x) and Anchor CLI (0.31.1), then run:
+
+```bash
+anchor build
+```
+
+CI (`.github/workflows/ci.yml`) runs formatting, clippy and both test suites, then `anchor build`.
+
+The program tests live in their own workspace with their own `Cargo.lock`. Their dependencies need a newer Rust than the 1.79 that Solana 2.1's SBF build tools ship, and keeping them out of the program's lockfile is what lets `anchor build` work. For the same reason the program declares `rust-version = "1.79"`. When you update its dependencies, resolve with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update` and check that `cargo +1.79.0 build --locked -p credential_revocation` still works.
+
+### What counts as revoked
+
+A verifier must not treat "an account exists at the record address" as revoked. Anyone can send SOL to that address and create an empty account owned by the System Program. A credential is revoked only when the account is owned by this program, has the `RevocationRecord` discriminator, and stores the same issuer and credential hash. `revocation.js` implements this check.
 
 ## Try it
 

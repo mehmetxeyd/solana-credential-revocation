@@ -1,0 +1,19 @@
+[toolchain]
+anchor_version = "0.31.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+credential_revocation = "HNGzq89ne642qkLDCszQ56Y6PKGgBSRTpmPHG3JRYcdX"
+
+[programs.devnet]
+credential_revocation = "HNGzq89ne642qkLDCszQ56Y6PKGgBSRTpmPHG3JRYcdX"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test --manifest-path tests/program/Cargo.toml && node --test tests/*.test.js"
